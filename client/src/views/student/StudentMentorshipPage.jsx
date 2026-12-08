@@ -89,6 +89,14 @@ const StudentMentorshipPage = () => {
                         </p>
                       </div>
                     )}
+                    {r.status === "accepted" && (
+                      <button
+                        type="button"
+                        className="mt-4 w-full rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-sky-700 sm:w-auto"
+                      >
+                        Pay for Mentorship
+                      </button>
+                    )}
                   </div>
                   <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${statusConfig[r.status]?.cls || "bg-slate-100 text-slate-600"}`}>
                     {statusConfig[r.status]?.label || r.status}
