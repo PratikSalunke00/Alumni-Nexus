@@ -7,6 +7,8 @@ import { getHome, getHealth } from "./controller/health.js";
 import { checkJWT, requireRole } from "./middleware/jwt.js";
 import studentProfileRoutes from "./routes/studentProfileRoutes.js";
 import imagekitRoutes from "./routes/imagekit.routes.js";
+import sessionRoutes from "./routes/sessionRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 import { postReview, getReviews } from "./controller/review.js";
 import {
   getCurrentProfile,
@@ -149,6 +151,10 @@ app.put(
 app.use("/api/student", studentProfileRoutes);
 app.use("/api/student", checkJWT, imagekitRoutes);
 app.use("/api", checkJWT, imagekitRoutes);
+
+// MENTORSHIP SESSIONS AND BOOKINGS
+app.use("/api/sessions", sessionRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 // ──────────────────────────────────────────────
 // VERIFICATION REQUESTS

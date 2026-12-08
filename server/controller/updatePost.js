@@ -657,7 +657,7 @@ const getMentorshipRequests = async (req, res) => {
 
     const requests = await MentorshipRequest.find(filter)
       .populate("student", "name email")
-      .populate("mentor", "name email company")
+      .populate("mentor", "name email company jobTitle")
       .sort({ createdAt: -1 });
 
     return res.json({ success: true, data: requests });

@@ -71,6 +71,7 @@ npm start
 - Login and signup screens
 - Student, alumni, and admin role support in the auth flow
 - Role-based dashboard route protection
+- Alumni mentorship sessions and student bookings (session prices are informational; no payment processing is implemented)
 - MongoDB connection helper and server route setup
 - User registration and login API flow
 - Review submission API and model
@@ -90,6 +91,18 @@ Student and alumni accounts must be verified before publishing community posts. 
 5. Add a comment, refresh, then delete it as its author. Also confirm the post author can moderate a comment.
 6. Follow an alumni from a student account, then unfollow. Alumni can follow students and alumni. Refresh the feed and confirm follow status and follower counts persist; self-follow and student-to-student follows are rejected.
 7. Verify pagination by creating enough posts to use **Load more**.
+
+## Mentorship session workflow
+
+Alumni can create, edit, publish, and manage sessions at `/alumni/sessions`.
+Students can browse published sessions at `/student/sessions`, submit booking
+requests, and track their status at `/student/bookings`. Alumni review requests,
+confirm or reject them, and share meeting links at `/alumni/bookings`. Booking
+requests begin as `Pending`; accepted requests become `Confirmed`.
+
+The session and booking APIs are mounted at `/api/sessions` and `/api/bookings`.
+Session prices are stored for display only. This feature does not create payment
+orders, collect payment details, or connect to a payment gateway.
 
 Community API routes are available under both `/api/community/posts` and `/api/posts`. Follow routes are available under `/api/community/users/:userId` and `/api/users/:userId`.
 

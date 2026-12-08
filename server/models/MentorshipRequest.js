@@ -12,6 +12,10 @@ const mentorshipRequestSchema = new Schema(
       enum: ["pending", "accepted", "declined"],
       default: "pending",
     },
+    meetingDate: { type: String, default: null },
+    meetingTime: { type: String, default: null },
+    meetingDuration: { type: Number, enum: [30, 45, 60, null], default: null },
+    acceptedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

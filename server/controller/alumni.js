@@ -3,6 +3,7 @@ import MentorshipRequest from "../models/MentorshipRequest.js";
 import Referral from "../models/Referral.js";
 import Opportunity from "../models/Opportunity.js";
 import Application from "../models/Application.js";
+import mongoose from "mongoose";
 
 // ──────────────────────────────────────────────
 // ALUMNI DIRECTORY (for students to browse)
@@ -121,14 +122,19 @@ export const getMyAlumniStats = async (req, res) => {
 export const updateMentorshipRequestStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, meetingDate, meetingTime, meetingDuration, timeZoneOffset } = req.body;
     const userId = req.user.userId || req.user.id;
 
     if (!["accepted", "declined"].includes(status)) {
       return res.status(400).json({ success: false, message: "Status must be accepted or declined" });
     }
 
-    const request = await MentorshipRequest.findOne({ _id: id, mentor: userId });
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid mentorship request ID" });
+    }
+
+    const requestFilter = { _id: id, mentor: userId };
+    const request = await MentorshipRequest.findOne(requestFilter);
 
     if (!request) {
       return res.status(404).json({ success: false, message: "Mentorship request not found" });
@@ -138,10 +144,75 @@ export const updateMentorshipRequestStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: "Request is no longer pending" });
     }
 
-    request.status = status;
-    await request.save();
+    const update = { status };
+    if (status === "accepted") {
+      if (!meetingDate || !meetingTime) {
+        return res.status(400).json({
+          success: false,
+          message: "Meeting date and time are required to accept a request",
+        });
+      }
 
-    return res.json({ success: true, message: `Mentorship request ${status}`, data: request });
+      const dateParts = typeof meetingDate === "string"
+        ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(meetingDate)
+        : null;
+      const timeParts = typeof meetingTime === "string"
+        ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(meetingTime)
+        : null;
+      const parsedDate = dateParts ? new Date(`${meetingDate}T00:00:00.000Z`) : null;
+      const validDate = parsedDate && !Number.isNaN(parsedDate.getTime()) &&
+        parsedDate.toISOString().slice(0, 10) === meetingDate;
+      const validOffset = Number.isInteger(timeZoneOffset) &&
+        timeZoneOffset >= -840 && timeZoneOffset <= 840;
+
+      if (!validDate || !timeParts || !validOffset) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide a valid meeting date, time, and timezone",
+        });
+      }
+
+      if (meetingDuration !== undefined && meetingDuration !== null &&
+          ![30, 45, 60].includes(Number(meetingDuration))) {
+        return res.status(400).json({
+          success: false,
+          message: "Meeting duration must be 30, 45, or 60 minutes",
+        });
+      }
+
+      const scheduledAt = Date.UTC(
+        Number(dateParts[1]),
+        Number(dateParts[2]) - 1,
+        Number(dateParts[3]),
+        Number(timeParts[1]),
+        Number(timeParts[2])
+      ) + timeZoneOffset * 60_000;
+
+      if (scheduledAt <= Date.now()) {
+        return res.status(400).json({ success: false, message: "Meeting cannot be scheduled in the past" });
+      }
+
+      update.meetingDate = meetingDate;
+      update.meetingTime = meetingTime;
+      update.meetingDuration = meetingDuration ? Number(meetingDuration) : null;
+      update.acceptedAt = new Date();
+    }
+
+    const updatedRequest = await MentorshipRequest.findOneAndUpdate(
+      { ...requestFilter, status: "pending" },
+      { $set: update },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedRequest) {
+      return res.status(400).json({ success: false, message: "Request is no longer pending" });
+    }
+
+    return res.json({
+      success: true,
+      message: `Mentorship request ${status}`,
+      data: updatedRequest,
+    });
   } catch (error) {
     console.error("updateMentorshipRequestStatus error:", error);
     return res.status(500).json({ success: false, message: error.message });
