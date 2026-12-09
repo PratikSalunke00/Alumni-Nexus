@@ -7,6 +7,23 @@ import MentorshipRequest from "../models/MentorshipRequest.js";
 const CURRENCY = "INR";
 const PLACEHOLDER_KEY_ID = "rzp_test_your_key_id";
 const PLACEHOLDER_KEY_SECRET = "your_secret_key";
+const PLACEHOLDER_WEBHOOK_SECRET = "replace_with_razorpay_webhook_secret";
+
+const isValidSignature = (payload, signature, secret) => {
+  if (typeof signature !== "string" || !/^[a-f\d]{64}$/i.test(signature)) {
+    return false;
+  }
+
+  const expectedBuffer = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest();
+  const providedBuffer = Buffer.from(signature, "hex");
+  return (
+    expectedBuffer.length === providedBuffer.length &&
+    crypto.timingSafeEqual(expectedBuffer, providedBuffer)
+  );
+};
 
 const getCredentialError = (keyId, keySecret) => {
   if (!keyId || !keySecret) {
@@ -103,9 +120,21 @@ export const createMentorshipPaymentOrder = async (req, res) => {
       request.paymentAmountPaise === pricing.amount &&
       request.paymentCurrency === CURRENCY
     ) {
+      const currentRequest =
+        request.paymentStatus === "pending"
+          ? request
+          : await MentorshipRequest.findOneAndUpdate(
+              {
+                _id: request._id,
+                paymentOrderId: request.paymentOrderId,
+                paymentStatus: { $ne: "paid" },
+              },
+              { $set: { paymentStatus: "pending" } },
+              { returnDocument: "after" }
+            );
       return res.json({
         success: true,
-        data: makeOrderResponse(request, config.keyId),
+        data: makeOrderResponse(currentRequest || request, config.keyId),
       });
     }
 
@@ -126,7 +155,7 @@ export const createMentorshipPaymentOrder = async (req, res) => {
         student: req.user.id,
         status: "accepted",
         $or: [
-          { paymentStatus: "unpaid" },
+          { paymentStatus: { $in: ["unpaid", "pending", "failed"] } },
           { paymentStatus: { $exists: false } },
         ],
         paymentOrderId: request.paymentOrderId,
@@ -136,9 +165,10 @@ export const createMentorshipPaymentOrder = async (req, res) => {
           paymentOrderId: order.id,
           paymentAmountPaise: pricing.amount,
           paymentCurrency: CURRENCY,
+          paymentStatus: "pending",
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updatedRequest) {
@@ -224,15 +254,12 @@ export const verifyMentorshipPayment = async (req, res) => {
       });
     }
 
-    const expectedSignature = crypto
-      .createHmac("sha256", config.keySecret)
-      .update(`${request.paymentOrderId}|${paymentId}`)
-      .digest("hex");
-    const expectedBuffer = Buffer.from(expectedSignature, "hex");
-    const providedBuffer = Buffer.from(signature, "hex");
     if (
-      expectedBuffer.length !== providedBuffer.length ||
-      !crypto.timingSafeEqual(expectedBuffer, providedBuffer)
+      !isValidSignature(
+        `${request.paymentOrderId}|${paymentId}`,
+        signature,
+        config.keySecret
+      )
     ) {
       return res.status(400).json({
         success: false,
@@ -260,7 +287,7 @@ export const verifyMentorshipPayment = async (req, res) => {
         student: req.user.id,
         status: "accepted",
         $or: [
-          { paymentStatus: "unpaid" },
+          { paymentStatus: { $in: ["unpaid", "pending", "failed"] } },
           { paymentStatus: { $exists: false } },
         ],
         paymentOrderId: orderId,
@@ -273,7 +300,7 @@ export const verifyMentorshipPayment = async (req, res) => {
           paidAt: new Date(),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updatedRequest) {
@@ -295,6 +322,104 @@ export const verifyMentorshipPayment = async (req, res) => {
     return res.status(502).json({
       success: false,
       message: getProviderErrorMessage(error, "payment verification"),
+    });
+  }
+};
+
+export const handleRazorpayWebhook = async (req, res) => {
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+  if (!webhookSecret || webhookSecret === PLACEHOLDER_WEBHOOK_SECRET) {
+    return res.status(503).json({
+      success: false,
+      message: "Configure RAZORPAY_WEBHOOK_SECRET before enabling Razorpay webhooks.",
+    });
+  }
+
+  const signature = req.get("x-razorpay-signature");
+  if (
+    !Buffer.isBuffer(req.body) ||
+    !isValidSignature(req.body, signature, webhookSecret)
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid Razorpay webhook signature.",
+    });
+  }
+
+  let event;
+  try {
+    event = JSON.parse(req.body.toString("utf8"));
+  } catch {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid Razorpay webhook payload.",
+    });
+  }
+
+  const statusByEvent = {
+    "payment.authorized": "pending",
+    "payment.captured": "paid",
+    "payment.failed": "failed",
+  };
+  const paymentStatus = statusByEvent[event.event];
+  if (!paymentStatus) {
+    return res.json({ success: true, received: true });
+  }
+
+  const payment = event.payload?.payment?.entity;
+  const expectedGatewayStatus = {
+    pending: "authorized",
+    paid: "captured",
+    failed: "failed",
+  }[paymentStatus];
+  if (
+    !payment ||
+    typeof payment.id !== "string" ||
+    typeof payment.order_id !== "string" ||
+    !Number.isSafeInteger(payment.amount) ||
+    payment.currency !== CURRENCY ||
+    payment.status !== expectedGatewayStatus
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Razorpay webhook payment details are invalid.",
+    });
+  }
+
+  try {
+    const request = await MentorshipRequest.findOneAndUpdate(
+      {
+        paymentOrderId: payment.order_id,
+        paymentAmountPaise: payment.amount,
+        paymentCurrency: payment.currency,
+        paymentStatus: { $ne: "paid" },
+      },
+      {
+        $set: {
+          paymentStatus,
+          ...(paymentStatus === "paid"
+            ? { paymentId: payment.id, paidAt: new Date() }
+            : {}),
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (!request && paymentStatus === "paid") {
+      const alreadyProcessed = await MentorshipRequest.exists({
+        paymentOrderId: payment.order_id,
+        paymentStatus: "paid",
+        paymentId: payment.id,
+      });
+      if (alreadyProcessed) return res.json({ success: true, received: true });
+    }
+
+    return res.json({ success: true, received: true });
+  } catch (error) {
+    console.error("Razorpay webhook processing error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process the Razorpay webhook.",
     });
   }
 };

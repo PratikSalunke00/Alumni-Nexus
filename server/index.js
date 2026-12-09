@@ -48,6 +48,7 @@ import {
 import { googleAuth } from "./controller/googleAuth.js";
 import {
   createMentorshipPaymentOrder,
+  handleRazorpayWebhook,
   verifyMentorshipPayment,
 } from "./controller/mentorshipPaymentController.js";
 import {
@@ -89,7 +90,6 @@ const app = express();
 const configuredClientOrigin =
   process.env.CLIENT_URL || "http://localhost:5173";
 
-app.use(express.json());
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -110,6 +110,12 @@ app.use(
     credentials: true,
   })
 );
+app.post(
+  "/api/webhooks/razorpay",
+  express.raw({ type: "application/json" }),
+  handleRazorpayWebhook
+);
+app.use(express.json());
 
 // ──────────────────────────────────────────────
 // HEALTH

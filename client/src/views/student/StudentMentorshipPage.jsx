@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
@@ -26,6 +26,7 @@ const StudentMentorshipPage = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [paymentLoadingId, setPaymentLoadingId] = useState(null);
+  const paymentInProgressRef = useRef(false);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -44,6 +45,8 @@ const StudentMentorshipPage = () => {
   useEffect(() => { fetchRequests(); }, [fetchRequests]);
 
   const startPayment = async (request) => {
+    if (paymentInProgressRef.current) return;
+    paymentInProgressRef.current = true;
     setPaymentLoadingId(request._id);
     try {
       await loadRazorpayCheckout();
@@ -53,8 +56,14 @@ const StudentMentorshipPage = () => {
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
       const order = orderResponse.data.data;
+      setRequests((current) =>
+        current.map((item) =>
+          item._id === request._id ? { ...item, paymentStatus: "pending" } : item
+        )
+      );
 
       let paymentFailed = false;
+      let verificationStarted = false;
       const checkout = new window.Razorpay({
         key: order.keyId,
         amount: order.amount,
@@ -63,6 +72,7 @@ const StudentMentorshipPage = () => {
         description: `Mentorship with ${request.mentor?.name || "alumni"}`,
         order_id: order.orderId,
         handler: async (paymentResponse) => {
+          verificationStarted = true;
           try {
             await axios.post(
               `${API}/api/mentorship-requests/${request._id}/payment/verify`,
@@ -74,13 +84,17 @@ const StudentMentorshipPage = () => {
           } catch (error) {
             toast.error(error.response?.data?.message || "Payment verification failed.");
           } finally {
+            paymentInProgressRef.current = false;
             setPaymentLoadingId(null);
           }
         },
         modal: {
           ondismiss: () => {
-            if (!paymentFailed) toast("Payment cancelled.");
-            setPaymentLoadingId(null);
+            if (!paymentFailed && !verificationStarted) toast("Payment cancelled.");
+            if (!verificationStarted) {
+              paymentInProgressRef.current = false;
+              setPaymentLoadingId(null);
+            }
           },
         },
         theme: { color: "#0284c7" },
@@ -92,6 +106,7 @@ const StudentMentorshipPage = () => {
       });
       checkout.open();
     } catch (error) {
+      paymentInProgressRef.current = false;
       toast.error(error.response?.data?.message || error.message || "Unable to start payment.");
       setPaymentLoadingId(null);
     }
@@ -163,6 +178,12 @@ const StudentMentorshipPage = () => {
                       <p className="mt-4 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">
                         Paid
                       </p>
+                    )}
+                    {r.status === "accepted" && r.paymentStatus === "pending" && (
+                      <p className="mt-3 text-xs text-amber-700">Payment is awaiting confirmation.</p>
+                    )}
+                    {r.status === "accepted" && r.paymentStatus === "failed" && (
+                      <p className="mt-3 text-xs text-rose-700">Payment failed. You can try again.</p>
                     )}
                     {r.status === "accepted" && r.paymentStatus !== "paid" && (
                       <button

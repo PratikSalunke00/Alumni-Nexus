@@ -18,7 +18,7 @@ const mentorshipRequestSchema = new Schema(
     acceptedAt: { type: Date, default: null },
     paymentStatus: {
       type: String,
-      enum: ["unpaid", "paid"],
+      enum: ["unpaid", "pending", "failed", "paid"],
       default: "unpaid",
     },
     paymentOrderId: { type: String, default: null },
