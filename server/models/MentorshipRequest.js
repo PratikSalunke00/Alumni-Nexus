@@ -16,8 +16,23 @@ const mentorshipRequestSchema = new Schema(
     meetingTime: { type: String, default: null },
     meetingDuration: { type: Number, enum: [30, 45, 60, null], default: null },
     acceptedAt: { type: Date, default: null },
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "paid"],
+      default: "unpaid",
+    },
+    paymentOrderId: { type: String, default: null },
+    paymentId: { type: String, default: null },
+    paymentAmountPaise: { type: Number, default: null },
+    paymentCurrency: { type: String, default: null },
+    paidAt: { type: Date, default: null },
   },
   { timestamps: true }
+);
+
+mentorshipRequestSchema.index(
+  { paymentId: 1 },
+  { unique: true, partialFilterExpression: { paymentId: { $type: "string" } } }
 );
 
 const MentorshipRequest = model("MentorshipRequest", mentorshipRequestSchema);

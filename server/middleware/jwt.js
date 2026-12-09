@@ -1,3 +1,4 @@
+import "../config/env.js";
 import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET?.trim() || "alumni-nexus-dev-secret";

@@ -4,12 +4,28 @@ import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+const MENTORSHIP_FEE_INR = 3;
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 import StudentNavbar from "../../components/StudentNavbar";
+
+const loadRazorpayCheckout = () =>
+  new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => reject(new Error("Unable to load Razorpay Checkout."));
+    document.body.appendChild(script);
+  });
 
 const StudentMentorshipPage = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [paymentLoadingId, setPaymentLoadingId] = useState(null);
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
@@ -26,6 +42,60 @@ const StudentMentorshipPage = () => {
   }, []);
 
   useEffect(() => { fetchRequests(); }, [fetchRequests]);
+
+  const startPayment = async (request) => {
+    setPaymentLoadingId(request._id);
+    try {
+      await loadRazorpayCheckout();
+      const orderResponse = await axios.post(
+        `${API}/api/mentorship-requests/${request._id}/payment/order`,
+        {},
+        { headers: { Authorization: `Bearer ${getToken()}` } }
+      );
+      const order = orderResponse.data.data;
+
+      let paymentFailed = false;
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Alumni Nexus",
+        description: `Mentorship with ${request.mentor?.name || "alumni"}`,
+        order_id: order.orderId,
+        handler: async (paymentResponse) => {
+          try {
+            await axios.post(
+              `${API}/api/mentorship-requests/${request._id}/payment/verify`,
+              paymentResponse,
+              { headers: { Authorization: `Bearer ${getToken()}` } }
+            );
+            toast.success("Payment successful!");
+            await fetchRequests();
+          } catch (error) {
+            toast.error(error.response?.data?.message || "Payment verification failed.");
+          } finally {
+            setPaymentLoadingId(null);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            if (!paymentFailed) toast("Payment cancelled.");
+            setPaymentLoadingId(null);
+          },
+        },
+        theme: { color: "#0284c7" },
+      });
+
+      checkout.on("payment.failed", (event) => {
+        paymentFailed = true;
+        toast.error(event.error?.description || "Payment failed. Please try again.");
+      });
+      checkout.open();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Unable to start payment.");
+      setPaymentLoadingId(null);
+    }
+  };
 
   const statusConfig = {
     pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
@@ -89,12 +159,19 @@ const StudentMentorshipPage = () => {
                         </p>
                       </div>
                     )}
-                    {r.status === "accepted" && (
+                    {r.status === "accepted" && r.paymentStatus === "paid" && (
+                      <p className="mt-4 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">
+                        Paid
+                      </p>
+                    )}
+                    {r.status === "accepted" && r.paymentStatus !== "paid" && (
                       <button
                         type="button"
-                        className="mt-4 w-full rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-sky-700 sm:w-auto"
+                        onClick={() => startPayment(r)}
+                        disabled={paymentLoadingId === r._id}
+                        className="mt-4 w-full rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
-                        Pay for Mentorship
+                        {paymentLoadingId === r._id ? "Opening checkout..." : `Pay ₹${MENTORSHIP_FEE_INR} for Mentorship`}
                       </button>
                     )}
                   </div>

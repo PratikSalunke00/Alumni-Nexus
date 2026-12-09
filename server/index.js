@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./config/env.js";
 
 import express from "express";
 import cors from "cors";
@@ -46,6 +46,10 @@ import {
   updateUser,
 } from "./controller/auth.js";
 import { googleAuth } from "./controller/googleAuth.js";
+import {
+  createMentorshipPaymentOrder,
+  verifyMentorshipPayment,
+} from "./controller/mentorshipPaymentController.js";
 import {
   changePassword,
   forgotPassword,
@@ -184,6 +188,18 @@ app.patch("/api/referrals/:id/status", checkJWT, requireRole(["alumni"]), update
 app.get("/api/mentorship-requests", checkJWT, getMentorshipRequests);
 app.post("/api/mentorship-requests", checkJWT, createMentorshipRequest);
 app.patch("/api/mentorship-requests/:id/status", checkJWT, requireRole(["alumni"]), updateMentorshipRequestStatus);
+app.post(
+  "/api/mentorship-requests/:id/payment/order",
+  checkJWT,
+  requireRole(["student"]),
+  createMentorshipPaymentOrder
+);
+app.post(
+  "/api/mentorship-requests/:id/payment/verify",
+  checkJWT,
+  requireRole(["student"]),
+  verifyMentorshipPayment
+);
 
 // ──────────────────────────────────────────────
 // COMMUNITY FEED
@@ -251,7 +267,16 @@ app.put("/api/admin/college-settings", checkJWT, requireRole(["admin"]), updateC
 
 const PORT = process.env.PORT || 8080;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  connectDB();
-});
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error(`Unable to start server: MongoDB connection failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+};
+
+startServer();

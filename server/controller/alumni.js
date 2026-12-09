@@ -59,8 +59,14 @@ export const getAlumniDirectory = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("getAlumniDirectory error:", error);
-    return res.status(500).json({ success: false, message: error.message });
+    console.error("getAlumniDirectory error:", error.message);
+    const databaseUnavailable = mongoose.connection.readyState !== 1;
+    return res.status(databaseUnavailable ? 503 : 500).json({
+      success: false,
+      message: databaseUnavailable
+        ? "The database is temporarily unavailable. Please try again shortly."
+        : "Unable to load the alumni directory.",
+    });
   }
 };
 

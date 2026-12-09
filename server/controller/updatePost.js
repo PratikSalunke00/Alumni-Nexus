@@ -572,7 +572,14 @@ const getOpportunities = async (req, res) => {
     const opportunities = await Opportunity.find().sort({ createdAt: -1 }).populate("postedBy", "name company role");
     return res.json({ success: true, data: opportunities });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    console.error("getOpportunities error:", error.message);
+    const databaseUnavailable = mongoose.connection.readyState !== 1;
+    return res.status(databaseUnavailable ? 503 : 500).json({
+      success: false,
+      message: databaseUnavailable
+        ? "The database is temporarily unavailable. Please try again shortly."
+        : "Unable to load opportunities.",
+    });
   }
 };
 
