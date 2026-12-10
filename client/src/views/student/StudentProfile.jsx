@@ -4,7 +4,7 @@ import axios from 'axios';
 import DashboardShell from '../../components/DashboardShell';
 import toast, { Toaster } from 'react-hot-toast';
 import { upload } from '@imagekit/javascript';
-import StudentNavbar from '../../components/studentNavbar';
+import StudentNavbar from "../../components/StudentNavbar";
 import ProfileCompletion from '../../components/ProfileCompletion';
 
 const API_URL =
