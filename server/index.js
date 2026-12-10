@@ -89,6 +89,8 @@ import {
 const app = express();
 const allowedClientOrigins = new Set([
   "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://alumni-nexus-2xuc.onrender.com",
   ...(process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/+$/, ""))
@@ -109,6 +111,9 @@ app.use(
       return callback(new Error("Origin is not allowed by CORS."));
     },
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204,
   })
 );
 app.post(

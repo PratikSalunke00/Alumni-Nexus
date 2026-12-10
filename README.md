@@ -93,7 +93,8 @@ same OAuth Web client:
 - `https://alumni-nexus-2xuc.onrender.com`
 
 No **Authorized redirect URI** is used by this credential-based flow. The
-backend CORS allowlist uses `CLIENT_URL` plus `http://localhost:5173`.
+backend CORS allowlist includes the deployed frontend origin,
+`http://localhost:5173`, and any additional origins listed in `CLIENT_URL`.
 
 ## Run locally
 
