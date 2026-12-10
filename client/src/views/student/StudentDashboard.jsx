@@ -5,7 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 
 import DashboardShell from '../../components/DashboardShell';
 import StatCard from '../../components/StatCard';
-import StudentNavbar from '../../components/studentNavbar';
+import StudentNavbar from "../../components/StudentNavbar";
 import ProfileCompletion from '../../components/ProfileCompletion';
 import CreatePost from '../../components/community/CreatePost';
 import PostCard from '../../components/community/PostCard';
