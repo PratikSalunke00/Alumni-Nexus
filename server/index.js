@@ -87,8 +87,13 @@ import {
 } from "./controller/alumni.js";
 
 const app = express();
-const configuredClientOrigin =
-  process.env.CLIENT_URL || "http://localhost:5173";
+const allowedClientOrigins = new Set([
+  "http://localhost:5173",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+]);
 
 app.use(
   cors({
@@ -97,11 +102,7 @@ app.use(
         process.env.NODE_ENV !== "production" &&
         /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin || "");
 
-      if (
-        !origin ||
-        origin === configuredClientOrigin ||
-        isLocalDevelopmentOrigin
-      ) {
+      if (!origin || allowedClientOrigins.has(origin) || isLocalDevelopmentOrigin) {
         return callback(null, true);
       }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import axios from "axios";
+import api from "../api.js";
 
 const GoogleSignInButton = ({
   action,
@@ -43,8 +43,8 @@ const GoogleSignInButton = ({
           try {
             const current = latestProps.current;
 
-            const response = await axios.post(
-              `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
+            const response = await api.post(
+              "/api/auth/google",
               {
                 credential: googleResponse.credential,
                 action: current.action,

@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AdminSettingsPage = () => {
@@ -17,7 +15,7 @@ const AdminSettingsPage = () => {
   const fetchSettings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/admin/college-settings`, {
+      const res = await api.get(`/api/admin/college-settings`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const c = res.data.data;
@@ -36,7 +34,7 @@ const AdminSettingsPage = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      await axios.put(`${API}/api/admin/college-settings`, form, {
+      await api.put(`/api/admin/college-settings`, form, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       toast.success("College settings updated");
@@ -58,8 +56,8 @@ const AdminSettingsPage = () => {
     }
     setPwSaving(true);
     try {
-      await axios.post(
-        `${API}/api/auth/change-password`,
+      await api.post(
+        `/api/auth/change-password`,
         { currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

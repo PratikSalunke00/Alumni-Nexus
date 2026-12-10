@@ -1,7 +1,14 @@
 import "../config/env.js";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET?.trim() || "alumni-nexus-dev-secret";
+const JWT_SECRET =
+  process.env.JWT_SECRET?.trim() ||
+  (process.env.NODE_ENV !== "production" ? "alumni-nexus-dev-secret" : "");
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET must be configured in production.");
+}
+
 process.env.JWT_SECRET = JWT_SECRET;
 
 const checkJWT = (req, res, next) => {

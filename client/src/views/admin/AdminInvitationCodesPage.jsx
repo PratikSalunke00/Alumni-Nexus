@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AdminInvitationCodesPage = () => {
@@ -17,7 +15,7 @@ const AdminInvitationCodesPage = () => {
   const fetchCodes = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/admin/invitation-codes`, {
+      const res = await api.get(`/api/admin/invitation-codes`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setCodes(res.data.data || []);
@@ -35,8 +33,8 @@ const AdminInvitationCodesPage = () => {
     if (!form.code.trim()) return toast.error("Code is required");
     setCreating(true);
     try {
-      const res = await axios.post(
-        `${API}/api/admin/invitation-codes`,
+      const res = await api.post(
+        `/api/admin/invitation-codes`,
         {
           code: form.code.trim(),
           maxUses: Number(form.maxUses),
@@ -59,8 +57,8 @@ const AdminInvitationCodesPage = () => {
   const toggleActive = async (id, currentActive) => {
     setActionLoading((prev) => ({ ...prev, [id]: true }));
     try {
-      await axios.patch(
-        `${API}/api/admin/invitation-codes/${id}`,
+      await api.patch(
+        `/api/admin/invitation-codes/${id}`,
         { active: !currentActive },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

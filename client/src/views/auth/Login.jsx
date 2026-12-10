@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { Link, useNavigate } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 
@@ -131,19 +130,10 @@ function Login() {
     try {
       setLoading(true);
 
-      const baseURL = import.meta.env.VITE_API_BASE_URL;
-
-      if (!baseURL) {
-        throw new Error("VITE_API_BASE_URL is not configured.");
-      }
-
-      const res = await axios.post(
-        `${baseURL}/api/auth/login`,
-        {
+      const res = await api.post("/api/auth/login", {
           email: form.email.trim().toLowerCase(),
           password: form.password,
-        }
-      );
+        });
 
       const dashboardPath = saveUserSession(res.data);
 

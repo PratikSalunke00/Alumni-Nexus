@@ -44,10 +44,56 @@ open **APIs & Services → Credentials**, edit that OAuth 2.0 Client ID, and add
 `http://localhost:5173` under **Authorized JavaScript origins** for local
 development. If Vite starts on another port (for example, `5174`), add that
 origin too. Add your deployed site's origin there as well when deploying.
-Origins contain only the scheme, host, and optional port (no path). The API
-allows localhost development ports for CORS; Google OAuth still requires each
-used frontend origin to be authorized in Google Cloud Console. Restart both
-development servers after changing environment variables.
+Origins contain only the scheme, host, and optional port (no path). This app
+uses Google Identity Services to return a credential to the frontend, which
+then sends it to `/api/auth/google`; it does not use an OAuth redirect URI.
+Restart both development servers after changing environment variables.
+
+## Deploy on Render
+
+Deploy `server/` as a Web Service and `client/` as a Static Site. Set these
+service values in Render (do not commit production values to `.env` files):
+
+**Backend Web Service**
+
+- Root directory: `server`
+- Build command: `npm install`
+- Start command: `npm start`
+- `NODE_ENV=production`
+- `CLIENT_URL=https://alumni-nexus-2xuc.onrender.com`
+- `MONGODB_URI=<your MongoDB connection string>`
+- `JWT_SECRET=<a long, random secret>`
+- `GOOGLE_CLIENT_ID=<the Google OAuth Web client ID>`
+- Keep `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, and
+  `IMAGEKIT_URL_ENDPOINT` configured if image uploads are enabled.
+- Configure the `RAZORPAY_*` variables and `MENTORSHIP_FEE_INR` if payment
+  endpoints are enabled. Render supplies `PORT`.
+
+The backend connects to MongoDB before it starts listening. In production it
+requires `MONGODB_URI` and `JWT_SECRET`; it will not silently use local
+development fallbacks.
+
+**Frontend Static Site**
+
+- Root directory: `client`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
+- `VITE_API_BASE_URL=https://alumni-nexus-server.onrender.com`
+- `VITE_GOOGLE_CLIENT_ID=<the same Google OAuth Web client ID as the backend>`
+
+`VITE_API_BASE_URL` is the backend origin only (no `/api` suffix). Vite embeds
+it at build time, so add/update the variable in the Render frontend service and
+trigger a new deploy after changing it. Local development continues to use
+`http://localhost:8080` when this variable is omitted in development.
+
+In Google Cloud Console, add these **Authorized JavaScript origins** to the
+same OAuth Web client:
+
+- `http://localhost:5173`
+- `https://alumni-nexus-2xuc.onrender.com`
+
+No **Authorized redirect URI** is used by this credential-based flow. The
+backend CORS allowlist uses `CLIENT_URL` plus `http://localhost:5173`.
 
 ## Run locally
 

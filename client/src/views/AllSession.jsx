@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../api.js";
 import { Link } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 import DashboardShell from "../components/DashboardShell";
@@ -8,7 +8,6 @@ import {
   formatSessionDate,
   getMentorshipConfig,
   getRequestError,
-  MENTORSHIP_API,
   sessionDomains,
 } from "../utils/mentorship";
 
@@ -32,7 +31,7 @@ const AllSession = () => {
 
   useEffect(() => {
     let active = true;
-    axios.get(`${MENTORSHIP_API}/api/sessions/all`, getMentorshipConfig())
+    api.get(`/api/sessions/all`, getMentorshipConfig())
       .then(({ data }) => { if (active) setSessions(data.data || []); })
       .catch((error) => { if (active) toast.error(getRequestError(error, "Unable to load sessions.")); })
       .finally(() => { if (active) setLoading(false); });
@@ -80,8 +79,8 @@ const AllSession = () => {
     if (!selected) return;
     setBooking(true);
     try {
-      const { data } = await axios.post(
-        `${MENTORSHIP_API}/api/bookings/create`,
+      const { data } = await api.post(
+        `/api/bookings/create`,
         {
           sessionId: selected._id,
           bookingDate,

@@ -29,7 +29,7 @@
  */
 
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import api from "../api.js";
 import toast, { Toaster } from 'react-hot-toast';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -37,7 +37,6 @@ import StudentNavbar from '../components/StudentNavbar.jsx';
 import PostCard from '../components/community/PostCard.jsx';
 
 /* ── Constants ── */
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 const PAGE_SIZE = 10;
 const CATEGORIES = [
   'General Discussion',
@@ -162,7 +161,7 @@ const CommonPost = () => {
       }
 
       try {
-        const { data } = await axios.get(`${API_URL}/api/community/posts`, {
+        const { data } = await api.get(`/api/community/posts`, {
           ...getAuthConfig(),
           params: {
             page: requestedPage,
@@ -212,8 +211,8 @@ const CommonPost = () => {
     setLoading(true);
     setLoadError('');
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/community/posts/${postId}`,
+      const { data } = await api.get(
+        `/api/community/posts/${postId}`,
         getAuthConfig()
       );
       if (rid === requestId.current && data.data) {
@@ -272,14 +271,14 @@ const CommonPost = () => {
 
     try {
       if (likedByMe) {
-        await axios.post(
-          `${API_URL}/api/community/posts/${post._id}/like`,
+        await api.post(
+          `/api/community/posts/${post._id}/like`,
           {},
           getAuthConfig()
         );
       } else {
-        await axios.delete(
-          `${API_URL}/api/community/posts/${post._id}/like`,
+        await api.delete(
+          `/api/community/posts/${post._id}/like`,
           getAuthConfig()
         );
       }
@@ -307,8 +306,8 @@ const CommonPost = () => {
 
     setCommentLoading((prev) => ({ ...prev, [post._id]: true }));
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/community/posts/${post._id}/comments`,
+      const { data } = await api.get(
+        `/api/community/posts/${post._id}/comments`,
         { ...getAuthConfig(), params: { limit: 20 } }
       );
       setComments((prev) => ({ ...prev, [post._id]: data.data || [] }));
@@ -328,8 +327,8 @@ const CommonPost = () => {
     const list = comments[post._id] || [];
     setCommentLoading((prev) => ({ ...prev, [post._id]: true }));
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/community/posts/${post._id}/comments`,
+      const { data } = await api.get(
+        `/api/community/posts/${post._id}/comments`,
         {
           ...getAuthConfig(),
           params: { page: Math.floor(list.length / 20) + 1, limit: 20 },
@@ -406,14 +405,14 @@ const CommonPost = () => {
 
     try {
       if (following) {
-        await axios.post(
-          `${API_URL}/api/community/users/${authorId}/follow`,
+        await api.post(
+          `/api/community/users/${authorId}/follow`,
           {},
           getAuthConfig()
         );
       } else {
-        await axios.delete(
-          `${API_URL}/api/community/users/${authorId}/follow`,
+        await api.delete(
+          `/api/community/users/${authorId}/follow`,
           getAuthConfig()
         );
       }
@@ -452,8 +451,8 @@ const CommonPost = () => {
   const handleDeletePost = async (post) => {
     if (!window.confirm('Delete this post? This cannot be undone.')) return;
     try {
-      await axios.delete(
-        `${API_URL}/api/community/posts/${post._id}`,
+      await api.delete(
+        `/api/community/posts/${post._id}`,
         getAuthConfig()
       );
       setPosts((prev) => prev.filter((p) => p._id !== post._id));
@@ -582,7 +581,6 @@ const CommonPost = () => {
                 onEditSave={handleEditSave}
                 likeLoading={likeLoading[post._id] || false}
                 followLoading={followLoading[post.author?._id] || false}
-                apiBaseUrl={API_URL}
                 getAuthConfig={getAuthConfig}
               />
             ))}

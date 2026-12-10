@@ -1,10 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
 import StudentNavbar from "../../components/StudentNavbar";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const ApplyModal = ({ opportunity, onClose, onSubmit }) => {
@@ -68,7 +66,7 @@ const StudentOpportunitiesPage = () => {
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/opportunities`, {
+      const res = await api.get(`/api/opportunities`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setOpportunities(res.data.data || []);
@@ -81,7 +79,7 @@ const StudentOpportunitiesPage = () => {
 
   const fetchApplications = useCallback(async () => {
     try {
-      const res = await axios.get(`${API}/api/applications/me`, {
+      const res = await api.get(`/api/applications/me`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const appliedIds = new Set((res.data.data || []).map((a) => a.opportunity?._id || a.opportunity));
@@ -97,8 +95,8 @@ const StudentOpportunitiesPage = () => {
   const handleApply = async ({ coverLetter }) => {
     if (!applyTarget) return;
     try {
-      await axios.post(
-        `${API}/api/opportunities/${applyTarget._id}/apply`,
+      await api.post(
+        `/api/opportunities/${applyTarget._id}/apply`,
         { coverLetter },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

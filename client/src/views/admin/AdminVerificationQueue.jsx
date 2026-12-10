@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import DashboardShell from '../../components/DashboardShell';
 import toast, { Toaster } from 'react-hot-toast';
-
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
 /** Read JWT from whichever key Login.jsx stored it under. */
 const getAuthConfig = () => {
   const token =
@@ -36,8 +33,8 @@ const AdminVerificationQueue = () => {
     setLoading(true);
     setError('');
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/admin/verification-requests`,
+      const { data } = await api.get(
+        `/api/admin/verification-requests`,
         getAuthConfig()
       );
       setRequests(data?.data || []);
@@ -61,8 +58,8 @@ const AdminVerificationQueue = () => {
   const updateRequest = async (id, status) => {
     setUpdating((prev) => ({ ...prev, [id]: true }));
     try {
-      await axios.patch(
-        `${API_URL}/api/admin/verification-requests/${id}`,
+      await api.patch(
+        `/api/admin/verification-requests/${id}`,
         { status },
         getAuthConfig()
       );

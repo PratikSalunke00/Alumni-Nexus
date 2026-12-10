@@ -29,12 +29,11 @@
  *   onEditSave(editedPost)
  *   likeLoading     – boolean
  *   followLoading   – boolean
- *   apiBaseUrl
  *   getAuthConfig()
  */
 
 import { useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import toast from 'react-hot-toast';
 import CommentSection from './CommentSection';
 
@@ -120,7 +119,6 @@ const PostCard = ({
   onEditSave,
   likeLoading = false,
   followLoading = false,
-  apiBaseUrl = '',
   getAuthConfig,
 }) => {
   const [editMode, setEditMode] = useState(false);
@@ -147,8 +145,8 @@ const PostCard = ({
     }
     setSaving(true);
     try {
-      const { data } = await axios.put(
-        `${apiBaseUrl}/api/community/posts/${post._id}`,
+      const { data } = await api.put(
+        `/api/community/posts/${post._id}`,
         { content: editContent.trim(), category: editCategory },
         getAuthConfig()
       );
@@ -424,7 +422,6 @@ const PostCard = ({
                 onLoadMore={onLoadMoreComments}
                 onAdd={onCommentAdded}
                 onDelete={onCommentDeleted}
-                apiBaseUrl={apiBaseUrl}
                 getAuthConfig={getAuthConfig}
               />
             )}

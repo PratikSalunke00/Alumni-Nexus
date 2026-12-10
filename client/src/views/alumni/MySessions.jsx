@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { Link } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 import DashboardShell from "../../components/DashboardShell";
@@ -8,7 +8,6 @@ import {
   formatSessionDate,
   getMentorshipConfig,
   getRequestError,
-  MENTORSHIP_API,
 } from "../../utils/mentorship";
 
 const MySessions = () => {
@@ -20,8 +19,8 @@ const MySessions = () => {
   const load = useCallback(async () => {
     try {
       const [sessionResponse, bookingResponse] = await Promise.all([
-        axios.get(`${MENTORSHIP_API}/api/sessions/my-sessions`, getMentorshipConfig()),
-        axios.get(`${MENTORSHIP_API}/api/bookings/alumni-bookings`, getMentorshipConfig()),
+        api.get(`/api/sessions/my-sessions`, getMentorshipConfig()),
+        api.get(`/api/bookings/alumni-bookings`, getMentorshipConfig()),
       ]);
       setSessions(sessionResponse.data.data || []);
       setBookings(bookingResponse.data.data || []);
@@ -38,8 +37,8 @@ const MySessions = () => {
     setWorking(session._id);
     const status = session.status === "Published" ? "Unpublished" : "Published";
     try {
-      const { data } = await axios.patch(
-        `${MENTORSHIP_API}/api/sessions/${session._id}/status`,
+      const { data } = await api.patch(
+        `/api/sessions/${session._id}/status`,
         { status },
         getMentorshipConfig(),
       );
@@ -56,7 +55,7 @@ const MySessions = () => {
     if (!window.confirm(`Delete "${session.title}"? Sessions with booking history cannot be deleted.`)) return;
     setWorking(session._id);
     try {
-      await axios.delete(`${MENTORSHIP_API}/api/sessions/${session._id}`, getMentorshipConfig());
+      await api.delete(`/api/sessions/${session._id}`, getMentorshipConfig());
       setSessions((current) => current.filter((item) => item._id !== session._id));
       setBookings((current) => current.filter((booking) => booking.sessionId?._id !== session._id));
       toast.success("Session deleted.");

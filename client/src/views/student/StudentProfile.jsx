@@ -1,15 +1,11 @@
 
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import DashboardShell from '../../components/DashboardShell';
 import toast, { Toaster } from 'react-hot-toast';
 import { upload } from '@imagekit/javascript';
 import StudentNavbar from "../../components/StudentNavbar";
 import ProfileCompletion from '../../components/ProfileCompletion';
-
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
 const emptyProfile = {
   fullName: '',
   email: '',
@@ -177,8 +173,8 @@ const StudentProfile = () => {
       setLoading(true);
 
       try {
-        const { data } = await axios.get(
-          `${API_URL}/api/student/profile/me`,
+        const { data } = await api.get(
+          `/api/student/profile/me`,
           getConfig()
         );
 
@@ -370,8 +366,8 @@ const StudentProfile = () => {
     setSaving(true);
 
     try {
-      const { data } = await axios.put(
-        `${API_URL}/api/student/profile/me`,
+      const { data } = await api.put(
+        `/api/student/profile/me`,
         draft,
         getConfig()
       );
@@ -446,8 +442,8 @@ const StudentProfile = () => {
     setUploading(kind);
 
     try {
-      const { data: auth } = await axios.get(
-        `${API_URL}/api/student/imagekit-auth/auth`,
+      const { data: auth } = await api.get(
+        `/api/student/imagekit-auth/auth`,
         getConfig()
       );
 

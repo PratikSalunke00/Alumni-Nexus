@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import { useNavigate, Link } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 
@@ -16,10 +16,6 @@ import {
   alumniRecommendations,
   recentUpdates,
 } from '../../data/mockData';
-
-const API_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
 const StudentDashboard = () => {
   const navigate = useNavigate();
 
@@ -94,8 +90,8 @@ const StudentDashboard = () => {
         return;
       }
 
-      const response = await axios.get(
-        `${API_URL}/api/student/profile/me`,
+      const response = await api.get(
+        `/api/student/profile/me`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -156,7 +152,7 @@ const StudentDashboard = () => {
         return;
       }
 
-      const response = await axios.get(`${API_URL}/api/community/posts`, {
+      const response = await api.get(`/api/community/posts`, {
         ...getAuthConfig(),
         params: { limit: 3, page: 1 },
       });
@@ -244,14 +240,14 @@ const StudentDashboard = () => {
 
     try {
       if (likedByMe) {
-        await axios.post(
-          `${API_URL}/api/community/posts/${post._id}/like`,
+        await api.post(
+          `/api/community/posts/${post._id}/like`,
           {},
           getAuthConfig()
         );
       } else {
-        await axios.delete(
-          `${API_URL}/api/community/posts/${post._id}/like`,
+        await api.delete(
+          `/api/community/posts/${post._id}/like`,
           getAuthConfig()
         );
       }
@@ -278,8 +274,8 @@ const StudentDashboard = () => {
 
     setCommentLoading((prev) => ({ ...prev, [post._id]: true }));
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/community/posts/${post._id}/comments`,
+      const { data } = await api.get(
+        `/api/community/posts/${post._id}/comments`,
         { ...getAuthConfig(), params: { limit: 20 } }
       );
       setComments((prev) => ({ ...prev, [post._id]: data.data || [] }));
@@ -299,8 +295,8 @@ const StudentDashboard = () => {
     const list = comments[post._id] || [];
     setCommentLoading((prev) => ({ ...prev, [post._id]: true }));
     try {
-      const { data } = await axios.get(
-        `${API_URL}/api/community/posts/${post._id}/comments`,
+      const { data } = await api.get(
+        `/api/community/posts/${post._id}/comments`,
         {
           ...getAuthConfig(),
           params: { page: Math.floor(list.length / 20) + 1, limit: 20 },
@@ -375,14 +371,14 @@ const StudentDashboard = () => {
 
     try {
       if (following) {
-        await axios.post(
-          `${API_URL}/api/community/users/${authorId}/follow`,
+        await api.post(
+          `/api/community/users/${authorId}/follow`,
           {},
           getAuthConfig()
         );
       } else {
-        await axios.delete(
-          `${API_URL}/api/community/users/${authorId}/follow`,
+        await api.delete(
+          `/api/community/users/${authorId}/follow`,
           getAuthConfig()
         );
       }
@@ -417,8 +413,8 @@ const StudentDashboard = () => {
   const handleDeletePost = async (post) => {
     if (!window.confirm('Delete this post?')) return;
     try {
-      await axios.delete(
-        `${API_URL}/api/community/posts/${post._id}`,
+      await api.delete(
+        `/api/community/posts/${post._id}`,
         getAuthConfig()
       );
       setRecentPosts((prev) => prev.filter((p) => p._id !== post._id));
@@ -525,7 +521,6 @@ const StudentDashboard = () => {
               currentUser={currentUser}
               canCreate={canCreatePost}
               canAnnounce={userRole === 'admin'}
-              apiBaseUrl={API_URL}
               getAuthConfig={getAuthConfig}
             />
 
@@ -576,7 +571,6 @@ const StudentDashboard = () => {
                       onEditSave={handleEditSave}
                       likeLoading={likeLoading[post._id] || false}
                       followLoading={followLoading[post.author?._id] || false}
-                      apiBaseUrl={API_URL}
                       getAuthConfig={getAuthConfig}
                     />
                   ))}

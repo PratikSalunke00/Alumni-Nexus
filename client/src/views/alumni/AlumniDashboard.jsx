@@ -1,11 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { useNavigate } from "react-router-dom";
 import DashboardShell from "../../components/DashboardShell";
 import StatCard from "../../components/StatCard";
 import AluminiNavbar from "../../components/AluminiNavbar";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AlumniDashboard = () => {
@@ -27,9 +25,9 @@ const AlumniDashboard = () => {
     try {
       const headers = { Authorization: `Bearer ${getToken()}` };
       const [statsRes, mentorRes, refRes] = await Promise.all([
-        axios.get(`${API}/api/alumni/stats/me`, { headers }),
-        axios.get(`${API}/api/mentorship-requests`, { headers }),
-        axios.get(`${API}/api/referrals`, { headers }),
+        api.get(`/api/alumni/stats/me`, { headers }),
+        api.get(`/api/mentorship-requests`, { headers }),
+        api.get(`/api/referrals`, { headers }),
       ]);
       setStats(statsRes.data.data);
       setMentorship((mentorRes.data.data || []).filter((r) => r.status === "pending").slice(0, 4));

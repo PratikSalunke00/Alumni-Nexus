@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import toast, { Toaster } from "react-hot-toast";
 import DashboardShell from "../../components/DashboardShell";
 import AluminiNavbar from "../../components/AluminiNavbar";
@@ -7,7 +7,6 @@ import {
   formatSessionDate,
   getMentorshipConfig,
   getRequestError,
-  MENTORSHIP_API,
 } from "../../utils/mentorship";
 
 const isUpcoming = (booking) =>
@@ -22,7 +21,7 @@ const AlumniBookings = () => {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await axios.get(`${MENTORSHIP_API}/api/bookings/alumni-bookings`, getMentorshipConfig());
+      const { data } = await api.get(`/api/bookings/alumni-bookings`, getMentorshipConfig());
       setBookings(data.data || []);
       setMeetingLinks(Object.fromEntries((data.data || []).map((booking) => [booking._id, booking.meetingLink || booking.sessionId?.meetingLink || ""])));
     } catch (error) {
@@ -45,8 +44,8 @@ const AlumniBookings = () => {
     try {
       const payload = { bookingStatus };
       if (saveLink || bookingStatus === "Confirmed") payload.meetingLink = meetingLinks[booking._id] || "";
-      const { data } = await axios.patch(
-        `${MENTORSHIP_API}/api/bookings/${booking._id}/status`,
+      const { data } = await api.patch(
+        `/api/bookings/${booking._id}/status`,
         payload,
         getMentorshipConfig(),
       );

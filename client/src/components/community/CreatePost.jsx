@@ -11,12 +11,11 @@
  *                             is shown instead of the composer.
  *   canAnnounce             – boolean; when true the "Announcement" category
  *                             is visible in the dropdown.
- *   apiBaseUrl              – base URL, e.g. "http://localhost:8080"
  *   getAuthConfig()         – returns Axios headers object with JWT bearer token
  */
 
 import { useRef, useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import toast from 'react-hot-toast';
 import { upload } from '@imagekit/javascript';
 
@@ -75,7 +74,6 @@ const CreatePost = ({
   currentUser = {},
   canCreate = true,
   canAnnounce = false,
-  apiBaseUrl = '',
   getAuthConfig,
 }) => {
   const [content, setContent] = useState('');
@@ -136,8 +134,8 @@ const CreatePost = ({
 
       /* Upload image to ImageKit if one was selected */
       if (imageFile) {
-        const { data: auth } = await axios.get(
-          `${apiBaseUrl}/api/student/imagekit-auth/auth`,
+        const { data: auth } = await api.get(
+          "/api/student/imagekit-auth/auth",
           getAuthConfig()
         );
         if (!auth.token || !auth.signature || !auth.expire || !auth.publicKey) {
@@ -172,8 +170,8 @@ const CreatePost = ({
       }
 
       /* Publish the post */
-      const { data } = await axios.post(
-        `${apiBaseUrl}/api/community/posts`,
+      const { data } = await api.post(
+        "/api/community/posts",
         {
           content: trimmed,
           category,

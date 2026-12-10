@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -35,7 +33,7 @@ const AdminReportsPage = () => {
   const fetchReports = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/admin/reports`, {
+      const res = await api.get(`/api/admin/reports`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setData(res.data.data);

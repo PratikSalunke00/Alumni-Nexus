@@ -1,11 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { useNavigate } from "react-router-dom";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
 import StudentNavbar from "../../components/StudentNavbar";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AlumniCard = ({ alumni, onConnect, onReferral }) => (
@@ -195,7 +193,7 @@ const StudentAlumniDirectoryPage = () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page, limit: 12, ...(search && { search }), ...(company && { company }) });
-      const res = await axios.get(`${API}/api/alumni?${params}`, {
+      const res = await api.get(`/api/alumni?${params}`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setAlumni(res.data.data || []);
@@ -209,7 +207,7 @@ const StudentAlumniDirectoryPage = () => {
 
   const fetchOpportunities = useCallback(async () => {
     try {
-      const res = await axios.get(`${API}/api/opportunities`, {
+      const res = await api.get(`/api/opportunities`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setOpportunities((res.data.data || []).filter((o) => o.status === "open"));
@@ -221,7 +219,7 @@ const StudentAlumniDirectoryPage = () => {
 
   const handleMentorshipSubmit = async (data) => {
     try {
-      await axios.post(`${API}/api/mentorship-requests`, data, {
+      await api.post(`/api/mentorship-requests`, data, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       toast.success("Mentorship request sent!");
@@ -233,7 +231,7 @@ const StudentAlumniDirectoryPage = () => {
 
   const handleReferralSubmit = async (data) => {
     try {
-      await axios.post(`${API}/api/referrals`, data, {
+      await api.post(`/api/referrals`, data, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       toast.success("Referral request sent!");

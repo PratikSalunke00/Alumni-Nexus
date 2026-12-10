@@ -1,10 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
 import AluminiNavbar from "../../components/AluminiNavbar"
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AlumniInsightsPage = () => {
@@ -14,7 +12,7 @@ const AlumniInsightsPage = () => {
   const fetchInsights = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/alumni/insights/me`, {
+      const res = await api.get(`/api/alumni/insights/me`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setData(res.data.data);

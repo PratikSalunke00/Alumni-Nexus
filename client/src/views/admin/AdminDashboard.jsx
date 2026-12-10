@@ -1,10 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import StatCard from "../../components/StatCard";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
-
 const getToken = () =>
   localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
@@ -21,9 +18,9 @@ const AdminDashboard = () => {
     try {
       const headers = { Authorization: `Bearer ${getToken()}` };
       const [statsRes, usersRes, oppsRes] = await Promise.all([
-        axios.get(`${API}/api/admin/stats`, { headers }),
-        axios.get(`${API}/api/admin/users?limit=8`, { headers }),
-        axios.get(`${API}/api/admin/opportunities?limit=5`, { headers }),
+        api.get(`/api/admin/stats`, { headers }),
+        api.get(`/api/admin/users?limit=8`, { headers }),
+        api.get(`/api/admin/opportunities?limit=5`, { headers }),
       ]);
       setStats(statsRes.data.data);
       setUsers(usersRes.data.data || []);

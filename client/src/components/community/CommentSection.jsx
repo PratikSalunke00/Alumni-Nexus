@@ -13,12 +13,11 @@
  *   onLoadMore()    – fetch next page
  *   onAdd(comment)  – called after a comment is successfully created
  *   onDelete(comment) – called after a comment is successfully deleted
- *   apiBaseUrl      – e.g. "http://localhost:8080"
  *   getAuthConfig() – returns Axios headers with JWT
  */
 
 import { useState } from 'react';
-import axios from 'axios';
+import api from "../../api.js";
 import toast from 'react-hot-toast';
 
 /* ── helpers ── */
@@ -113,7 +112,6 @@ const CommentSection = ({
   onLoadMore,
   onAdd,
   onDelete,
-  apiBaseUrl = '',
   getAuthConfig,
 }) => {
   const [input, setInput] = useState('');
@@ -132,8 +130,8 @@ const CommentSection = ({
     }
     setPosting(true);
     try {
-      const { data } = await axios.post(
-        `${apiBaseUrl}/api/community/posts/${post._id}/comments`,
+      const { data } = await api.post(
+        `/api/community/posts/${post._id}/comments`,
         { content: text },
         getAuthConfig()
       );
@@ -151,8 +149,8 @@ const CommentSection = ({
   const handleDelete = async (comment) => {
     if (!window.confirm('Delete this comment?')) return;
     try {
-      await axios.delete(
-        `${apiBaseUrl}/api/community/comments/${comment._id}`,
+      await api.delete(
+        `/api/community/comments/${comment._id}`,
         getAuthConfig()
       );
       onDelete?.(comment);

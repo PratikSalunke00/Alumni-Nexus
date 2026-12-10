@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import toast, { Toaster } from "react-hot-toast";
 import DashboardShell from "../../components/DashboardShell";
 import StudentNavbar from "../../components/StudentNavbar";
@@ -7,7 +7,6 @@ import {
   formatSessionDate,
   getMentorshipConfig,
   getRequestError,
-  MENTORSHIP_API,
 } from "../../utils/mentorship";
 
 const isUpcoming = (booking) =>
@@ -22,7 +21,7 @@ const MyBookings = () => {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await axios.get(`${MENTORSHIP_API}/api/bookings/my-bookings`, getMentorshipConfig());
+      const { data } = await api.get(`/api/bookings/my-bookings`, getMentorshipConfig());
       setBookings(data.data || []);
     } catch (error) {
       toast.error(getRequestError(error, "Unable to load your bookings."));
@@ -44,7 +43,7 @@ const MyBookings = () => {
     if (!window.confirm("Cancel this session booking?")) return;
     setWorking(booking._id);
     try {
-      const { data } = await axios.patch(`${MENTORSHIP_API}/api/bookings/${booking._id}/cancel`, {}, getMentorshipConfig());
+      const { data } = await api.patch(`/api/bookings/${booking._id}/cancel`, {}, getMentorshipConfig());
       setBookings((current) => current.map((item) => item._id === booking._id ? data.data : item));
       setSelected((current) => current?._id === booking._id ? data.data : current);
       toast.success("Booking cancelled.");

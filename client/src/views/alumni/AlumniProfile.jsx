@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import toast, { Toaster } from "react-hot-toast";
 import { upload } from "@imagekit/javascript";
 import DashboardShell from "../../components/DashboardShell";
 import ProfileCompletion from "../../components/ProfileCompletion";
 import AluminiNavbar from "../../components/AluminiNavbar"
-
-const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const tabs = [
   "Overview",
   "Personal Information",
@@ -68,7 +66,7 @@ const safeHref = (value) => {
   }
 };
 const fetchAlumniProfile = async () => {
-  const { data } = await axios.get(`${API_URL}/api/alumni/profile/me`, getConfig());
+  const { data } = await api.get(`/api/alumni/profile/me`, getConfig());
   if (!data.data || data.data.role !== "alumni") {
     throw new Error("An alumni profile could not be found for this account.");
   }
@@ -274,8 +272,8 @@ const AlumniProfile = () => {
     setUploading(true);
 
     try {
-      const { data: auth } = await axios.get(
-        `${API_URL}/api/student/imagekit-auth/auth`,
+      const { data: auth } = await api.get(
+        `/api/student/imagekit-auth/auth`,
         getConfig()
       );
       if (!auth.token || !auth.signature || !auth.expire || !auth.publicKey) {
@@ -360,7 +358,7 @@ const AlumniProfile = () => {
       if (Object.hasOwn(payload, "graduationYear")) {
         payload.graduationYear = graduationYear;
       }
-      const { data } = await axios.put(`${API_URL}/api/alumni/profile/me`, payload, getConfig());
+      const { data } = await api.put(`/api/alumni/profile/me`, payload, getConfig());
       const saved = normalize(data.data);
       setProfile(saved);
       setDraft(saved);

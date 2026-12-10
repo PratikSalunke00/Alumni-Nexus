@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const MENTORSHIP_FEE_INR = 3;
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 import StudentNavbar from "../../components/StudentNavbar";
@@ -31,7 +29,7 @@ const StudentMentorshipPage = () => {
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/mentorship-requests`, {
+      const res = await api.get(`/api/mentorship-requests`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setRequests(res.data.data || []);
@@ -50,8 +48,8 @@ const StudentMentorshipPage = () => {
     setPaymentLoadingId(request._id);
     try {
       await loadRazorpayCheckout();
-      const orderResponse = await axios.post(
-        `${API}/api/mentorship-requests/${request._id}/payment/order`,
+      const orderResponse = await api.post(
+        `/api/mentorship-requests/${request._id}/payment/order`,
         {},
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
@@ -74,8 +72,8 @@ const StudentMentorshipPage = () => {
         handler: async (paymentResponse) => {
           verificationStarted = true;
           try {
-            await axios.post(
-              `${API}/api/mentorship-requests/${request._id}/payment/verify`,
+            await api.post(
+              `/api/mentorship-requests/${request._id}/payment/verify`,
               paymentResponse,
               { headers: { Authorization: `Bearer ${getToken()}` } }
             );

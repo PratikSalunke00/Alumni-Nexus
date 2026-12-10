@@ -4,9 +4,6 @@ import toast, { Toaster } from 'react-hot-toast';
 import DashboardShell from '../../components/DashboardShell';
 import CreatePost from '../../components/community/CreatePost';
 import StudentNavbar from '../../components/StudentNavbar';
-
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
 const getAuthConfig = () => ({
   headers: {
     Authorization: `Bearer ${
@@ -75,7 +72,6 @@ const AllPosts = () => {
           onPostCreated={handlePostCreated}
           currentUser={currentUser}
           canAnnounce={canAnnounce}
-          apiBaseUrl={API_URL}
           getAuthConfig={getAuthConfig}
         />
 

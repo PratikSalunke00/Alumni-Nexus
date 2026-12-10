@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const STATUS_OPTIONS = ["", "open", "closed", "draft"];
@@ -20,7 +18,7 @@ const AdminOpportunitiesPage = () => {
       setLoading(true);
       try {
         const params = new URLSearchParams({ page, limit: 15, ...(filterStatus && { status: filterStatus }) });
-        const res = await axios.get(`${API}/api/admin/opportunities?${params}`, {
+        const res = await api.get(`/api/admin/opportunities?${params}`, {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
         setOpportunities(res.data.data || []);
@@ -39,8 +37,8 @@ const AdminOpportunitiesPage = () => {
   const handleStatusChange = async (oppId, newStatus) => {
     setActionLoading((prev) => ({ ...prev, [oppId]: true }));
     try {
-      await axios.patch(
-        `${API}/api/admin/opportunities/${oppId}/status`,
+      await api.patch(
+        `/api/admin/opportunities/${oppId}/status`,
         { status: newStatus },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

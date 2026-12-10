@@ -1,10 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
 import AluminiNavbar from "../../components/AluminiNavbar"
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const AlumniReferralsPage = () => {
@@ -16,7 +14,7 @@ const AlumniReferralsPage = () => {
   const fetchReferrals = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/api/referrals`, {
+      const res = await api.get(`/api/referrals`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setReferrals(res.data.data || []);
@@ -32,8 +30,8 @@ const AlumniReferralsPage = () => {
   const handleAction = async (id, status) => {
     setActionLoading((prev) => ({ ...prev, [id]: true }));
     try {
-      await axios.patch(
-        `${API}/api/referrals/${id}/status`,
+      await api.patch(
+        `/api/referrals/${id}/status`,
         { status },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

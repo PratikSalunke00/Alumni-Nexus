@@ -1,9 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import DashboardShell from "../../components/DashboardShell";
 import toast, { Toaster } from "react-hot-toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const getToken = () => localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
 const ROLE_OPTIONS = ["", "student", "alumni", "admin"];
@@ -28,7 +26,7 @@ const AdminUsersPage = () => {
           ...(filters.search && { search: filters.search }),
         });
 
-        const res = await axios.get(`${API}/api/admin/users?${params}`, {
+        const res = await api.get(`/api/admin/users?${params}`, {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
         setUsers(res.data.data || []);
@@ -49,8 +47,8 @@ const AdminUsersPage = () => {
   const handleSuspend = async (userId, currentlyActive) => {
     setActionLoading((prev) => ({ ...prev, [userId]: true }));
     try {
-      await axios.patch(
-        `${API}/api/admin/users/${userId}/suspend`,
+      await api.patch(
+        `/api/admin/users/${userId}/suspend`,
         { suspend: currentlyActive },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
@@ -66,8 +64,8 @@ const AdminUsersPage = () => {
   const handleVerify = async (userId, status) => {
     setActionLoading((prev) => ({ ...prev, [userId]: true }));
     try {
-      await axios.patch(
-        `${API}/api/admin/verification-requests/${userId}`,
+      await api.patch(
+        `/api/admin/verification-requests/${userId}`,
         { status },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );

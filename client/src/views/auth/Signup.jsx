@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 
@@ -184,13 +183,6 @@ function Signup() {
       return;
     }
 
-    const baseURL = import.meta.env.VITE_API_BASE_URL;
-
-    if (!baseURL) {
-      toast.error("VITE_API_BASE_URL is not configured.");
-      return;
-    }
-
     try {
       setLoading(true);
       setCreatedCode("");
@@ -238,10 +230,7 @@ function Signup() {
         };
       }
 
-      const response = await axios.post(
-        `${baseURL}${endpoint}`,
-        payload
-      );
+      const response = await api.post(endpoint, payload);
 
       const data = response.data;
 

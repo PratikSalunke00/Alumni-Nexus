@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 import DashboardShell from "../../components/DashboardShell";
@@ -7,7 +7,6 @@ import AluminiNavbar from "../../components/AluminiNavbar";
 import {
   getMentorshipConfig,
   getRequestError,
-  MENTORSHIP_API,
   sessionDomains,
 } from "../../utils/mentorship";
 
@@ -43,9 +42,9 @@ const CreateSession = () => {
     const load = async () => {
       try {
         const [profileResponse, sessionResponse] = await Promise.all([
-          axios.get(`${MENTORSHIP_API}/api/alumni/profile/me`, getMentorshipConfig()),
+          api.get(`/api/alumni/profile/me`, getMentorshipConfig()),
           id
-            ? axios.get(`${MENTORSHIP_API}/api/sessions/${id}`, getMentorshipConfig())
+            ? api.get(`/api/sessions/${id}`, getMentorshipConfig())
             : Promise.resolve(null),
         ]);
         if (!active) return;
@@ -121,15 +120,15 @@ const CreateSession = () => {
     setSaving(true);
     try {
       if (id) {
-        await axios.put(
-          `${MENTORSHIP_API}/api/sessions/${id}`,
+        await api.put(
+          `/api/sessions/${id}`,
           { ...payload, status: form.publishNow ? "Published" : "Unpublished" },
           getMentorshipConfig(),
         );
         toast.success("Session updated.");
       } else {
-        await axios.post(
-          `${MENTORSHIP_API}/api/sessions/create`,
+        await api.post(
+          `/api/sessions/create`,
           { ...payload, status: form.publishNow ? "Published" : "Unpublished" },
           getMentorshipConfig(),
         );
